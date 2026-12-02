@@ -1,0 +1,6 @@
+{
+  "name": "Shwe Mandalay Grill",
+  "description": "Bilingual Myanmar Traditional & Charcoal Grill restaurant management, AI accounting assistant, and customer ordering platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

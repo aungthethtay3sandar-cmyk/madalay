@@ -1,0 +1,237 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Global Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Permanent Master Admin binding: only aungthethtay3sandar@gmail.com is admin; all others are users
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'aungthethtay3sandar@gmail.com';
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    // --- Validation Helpers ---
+    function isValidUser(data) {
+      return data.keys().hasAll(['id', 'uid', 'email', 'name', 'location', 'role', 'accountTier', 'verified', 'createdAt'])
+        && data.keys().hasOnly(['id', 'uid', 'email', 'name', 'location', 'role', 'accountTier', 'verified', 'createdAt'])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 64
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.location is string && data.location.size() >= 1 && data.location.size() <= 200
+        && data.role in ['admin', 'customer']
+        && data.accountTier in ['vip_coupon', 'standard']
+        && data.verified is bool
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidMenuItem(data) {
+      return data.keys().hasAll(['id', 'nameEn', 'nameMy', 'category', 'priceMmk', 'imageUrl', 'spiceLevel', 'isSignature', 'available'])
+        && data.keys().hasOnly(['id', 'nameEn', 'nameMy', 'descriptionEn', 'descriptionMy', 'category', 'priceMmk', 'imageUrl', 'spiceLevel', 'isSignature', 'available'])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 64
+        && data.nameEn is string && data.nameEn.size() >= 1 && data.nameEn.size() <= 140
+        && data.nameMy is string && data.nameMy.size() >= 1 && data.nameMy.size() <= 200
+        && (!('descriptionEn' in data) || (data.descriptionEn is string && data.descriptionEn.size() <= 600))
+        && (!('descriptionMy' in data) || (data.descriptionMy is string && data.descriptionMy.size() <= 800))
+        && data.category in ['traditional', 'grill', 'sides', 'drinks']
+        && data.priceMmk is number && data.priceMmk >= 0
+        && data.imageUrl is string && data.imageUrl.size() <= 500
+        && data.spiceLevel in ['mild', 'medium', 'fiery']
+        && data.isSignature is bool
+        && data.available is bool;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['id', 'userId', 'userUid', 'userEmail', 'userName', 'userLocation', 'userTier', 'items', 'subtotal', 'discountAmount', 'totalPrice', 'totalQuantity', 'pricingType', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'userUid', 'userEmail', 'userName', 'userLocation', 'userTier', 'items', 'subtotal', 'discountAmount', 'totalPrice', 'totalQuantity', 'pricingType', 'couponCode', 'status', 'notes', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 64
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 64
+        && data.userUid is string && data.userUid.size() >= 1 && data.userUid.size() <= 128
+        && data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 160
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120
+        && data.userLocation is string && data.userLocation.size() >= 1 && data.userLocation.size() <= 200
+        && data.userTier in ['vip_coupon', 'standard']
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 50
+        && data.subtotal is number && data.subtotal >= 0
+        && data.discountAmount is number && data.discountAmount >= 0
+        && data.totalPrice is number && data.totalPrice >= 0
+        && data.totalQuantity is number && data.totalQuantity >= 1
+        && data.pricingType in ['coupon', 'regular']
+        && (!('couponCode' in data) || data.couponCode == null || (data.couponCode is string && data.couponCode.size() <= 64))
+        && data.status in ['pending', 'approved', 'rejected', 'preparing', 'delivered']
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidCoupon(data) {
+      return data.keys().hasAll(['id', 'code', 'titleEn', 'titleMy', 'discountType', 'discountValue', 'minSpend', 'vipOnly', 'active', 'usageCount', 'createdAt'])
+        && data.keys().hasOnly(['id', 'code', 'titleEn', 'titleMy', 'discountType', 'discountValue', 'minSpend', 'vipOnly', 'active', 'usageCount', 'createdAt'])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 64
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 40
+        && data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 140
+        && data.titleMy is string && data.titleMy.size() >= 1 && data.titleMy.size() <= 200
+        && data.discountType in ['percent', 'fixed']
+        && data.discountValue is number && data.discountValue >= 1
+        && data.minSpend is number && data.minSpend >= 0
+        && data.vipOnly is bool
+        && data.active is bool
+        && data.usageCount is number && data.usageCount >= 0
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidIntegration(data) {
+      return data.keys().hasAll(['id', 'type', 'name', 'subtitle', 'connected', 'config'])
+        && data.keys().hasOnly(['id', 'type', 'name', 'subtitle', 'connected', 'lastSyncAt', 'config'])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 64
+        && data.type in ['telegram', 'google_sheet', 'ai_agent']
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.subtitle is string && data.subtitle.size() <= 200
+        && data.connected is bool
+        && (!('lastSyncAt' in data) || data.lastSyncAt == null || (data.lastSyncAt is string && data.lastSyncAt.size() <= 64))
+        && data.config is map;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll(['restaurantNameEn', 'restaurantNameMy', 'theme', 'backgroundPreset', 'customBackgroundUrl', 'language'])
+        && data.keys().hasOnly(['restaurantNameEn', 'restaurantNameMy', 'theme', 'backgroundPreset', 'customBackgroundUrl', 'language'])
+        && data.restaurantNameEn is string && data.restaurantNameEn.size() >= 1 && data.restaurantNameEn.size() <= 120
+        && data.restaurantNameMy is string && data.restaurantNameMy.size() >= 1 && data.restaurantNameMy.size() <= 200
+        && data.theme in ['dark', 'light']
+        && data.backgroundPreset in ['midnight_neon', 'charcoal_ember', 'jade_obsidian', 'warm_teak', 'alabaster_day']
+        && data.customBackgroundUrl is string && data.customBackgroundUrl.size() <= 500
+        && data.language in ['en', 'my'];
+    }
+
+    // --- Collection Rules ---
+
+    // Connection probe path
+    match /test/{docId} {
+      allow get: if isSignedIn();
+    }
+
+    // Users collection: key = Firebase Auth UID
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidUser(incoming())
+        && incoming().uid == userId
+        && (
+          (isAdmin() && incoming().email == 'aungthethtay3sandar@gmail.com' && incoming().role == 'admin') ||
+          (!isAdmin() && isOwner(userId) && incoming().email == request.auth.token.email && incoming().role == 'customer' && incoming().accountTier == 'standard')
+        );
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && (
+          (isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().accountTier == existing().accountTier
+            && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'location', 'verified'])) ||
+          (isAdmin()
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'location', 'accountTier', 'verified']))
+        );
+      allow delete: if isValidId(userId)
+        && isAdmin()
+        && existing().email != 'aungthethtay3sandar@gmail.com';
+    }
+
+    // Menu collection: readable by signed-in verified users; writable ONLY by Master Admin
+    match /menu/{itemId} {
+      allow get: if isValidId(itemId) && isVerifiedUser();
+      allow list: if isVerifiedUser();
+      allow create, update: if isValidId(itemId) && isAdmin() && isValidMenuItem(incoming());
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    // Orders collection: owners read/create their own pending orders; Master Admin reads/updates/deletes all
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (isAdmin() || (isVerifiedUser() && existing().userUid == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.userUid == request.auth.uid);
+      allow create: if isValidId(orderId)
+        && isVerifiedUser()
+        && isValidOrder(incoming())
+        && incoming().userUid == request.auth.uid
+        && incoming().userEmail == request.auth.token.email
+        && incoming().status == 'pending';
+      allow update: if isValidId(orderId)
+        && isAdmin()
+        && isValidOrder(incoming())
+        && incoming().userUid == existing().userUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // Coupons collection: active coupons readable by signed-in users; admin manages all; verified order increments usageCount
+    match /coupons/{couponId} {
+      allow get: if isValidId(couponId) && (isAdmin() || (isVerifiedUser() && existing().active == true));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.active == true);
+      allow create: if isValidId(couponId) && isAdmin() && isValidCoupon(incoming());
+      allow update: if isValidId(couponId)
+        && isValidCoupon(incoming())
+        && (
+          isAdmin() ||
+          (isVerifiedUser()
+            && existing().active == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['usageCount'])
+            && incoming().usageCount == existing().usageCount + 1)
+        );
+      allow delete: if isValidId(couponId) && isAdmin();
+    }
+
+    // Integrations collection: strictly Master Admin only
+    match /integrations/{nodeId} {
+      allow get: if isValidId(nodeId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(nodeId) && isAdmin() && isValidIntegration(incoming());
+      allow delete: if isValidId(nodeId) && isAdmin();
+    }
+
+    // Settings collection: signed-in users can read & toggle theme/language; Master Admin controls restaurant config & backgrounds
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && isVerifiedUser();
+      allow list: if isVerifiedUser();
+      allow create: if isValidId(settingId) && isAdmin() && isValidSettings(incoming());
+      allow update: if isValidId(settingId)
+        && isValidSettings(incoming())
+        && (
+          isAdmin() ||
+          (isVerifiedUser() && incoming().diff(existing()).affectedKeys().hasOnly(['theme', 'language']))
+        );
+      allow delete: if false;
+    }
+  }
+}

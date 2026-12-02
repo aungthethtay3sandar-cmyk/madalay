@@ -1,0 +1,140 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated restaurant admin or customer profile stored in Firestore",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "location": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "role": { "type": "string", "enum": ["admin", "customer"] },
+        "accountTier": { "type": "string", "enum": ["vip_coupon", "standard"] },
+        "verified": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "uid", "email", "name", "location", "role", "accountTier", "verified", "createdAt"]
+    },
+    "MenuItem": {
+      "title": "MenuItem",
+      "description": "Bilingual Myanmar Traditional & Charcoal Grill menu dish",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "nameEn": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "nameMy": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "descriptionEn": { "type": "string", "maxLength": 600 },
+        "descriptionMy": { "type": "string", "maxLength": 800 },
+        "category": { "type": "string", "enum": ["traditional", "grill", "sides", "drinks"] },
+        "priceMmk": { "type": "number" },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "spiceLevel": { "type": "string", "enum": ["mild", "medium", "fiery"] },
+        "isSignature": { "type": "boolean" },
+        "available": { "type": "boolean" }
+      },
+      "required": ["id", "nameEn", "nameMy", "category", "priceMmk", "imageUrl", "spiceLevel", "isSignature", "available"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer restaurant order with pricing mode (coupon vs regular) and approval status",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "userUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userEmail": { "type": "string", "maxLength": 160 },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "userLocation": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "userTier": { "type": "string", "enum": ["vip_coupon", "standard"] },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "totalPrice": { "type": "number" },
+        "totalQuantity": { "type": "number" },
+        "pricingType": { "type": "string", "enum": ["coupon", "regular"] },
+        "couponCode": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected", "preparing", "delivered"] },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "userId", "userUid", "userEmail", "userName", "userLocation", "userTier", "items", "subtotal", "discountAmount", "totalPrice", "totalQuantity", "pricingType", "status", "createdAt", "updatedAt"]
+    },
+    "Coupon": {
+      "title": "Coupon",
+      "description": "Discount coupon for regular or VIP coupon accounts",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "code": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "titleMy": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "discountType": { "type": "string", "enum": ["percent", "fixed"] },
+        "discountValue": { "type": "number" },
+        "minSpend": { "type": "number" },
+        "vipOnly": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "usageCount": { "type": "number" },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "code", "titleEn", "titleMy", "discountType", "discountValue", "minSpend", "vipOnly", "active", "usageCount", "createdAt"]
+    },
+    "IntegrationNode": {
+      "title": "IntegrationNode",
+      "description": "Admin-only external integration config (Telegram, Google Sheets, AI Agent)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "type": { "type": "string", "enum": ["telegram", "google_sheet", "ai_agent"] },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "subtitle": { "type": "string", "maxLength": 200 },
+        "connected": { "type": "boolean" },
+        "lastSyncAt": { "type": "string", "maxLength": 64 },
+        "config": { "type": "object" }
+      },
+      "required": ["id", "type", "name", "subtitle", "connected", "config"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Global restaurant appearance, theme, background, and language preferences",
+      "type": "object",
+      "properties": {
+        "restaurantNameEn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "restaurantNameMy": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "theme": { "type": "string", "enum": ["dark", "light"] },
+        "backgroundPreset": { "type": "string", "enum": ["midnight_neon", "charcoal_ember", "jade_obsidian", "warm_teak", "alabaster_day"] },
+        "customBackgroundUrl": { "type": "string", "maxLength": 500 },
+        "language": { "type": "string", "enum": ["en", "my"] }
+      },
+      "required": ["restaurantNameEn", "restaurantNameMy", "theme", "backgroundPreset", "customBackgroundUrl", "language"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles keyed by Firebase Auth UID; aungthethtay3sandar@gmail.com is permanently bound as admin"
+    },
+    "/menu/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuItem" },
+      "description": "Restaurant menu catalog managed exclusively by Master Admin"
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders readable by owner or Master Admin; status updates restricted to Master Admin"
+    },
+    "/coupons/{couponId}": {
+      "schema": { "$ref": "#/entities/Coupon" },
+      "description": "Active and VIP coupon definitions managed by Master Admin"
+    },
+    "/integrations/{nodeId}": {
+      "schema": { "$ref": "#/entities/IntegrationNode" },
+      "description": "Admin-only Telegram, Google Sheets, and AI Agent node configurations"
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Restaurant global settings document"
+    }
+  }
+}
